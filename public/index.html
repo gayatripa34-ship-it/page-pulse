@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Page Pulse — Website Audit Tool</title>
+<style>
+  :root {
+    --bg: #0f1220;
+    --panel: #171b2e;
+    --panel-border: #2a2f47;
+    --text: #e7e9f5;
+    --muted: #9aa0bd;
+    --accent: #6c8cff;
+    --accent-2: #34d399;
+    --danger: #f87171;
+    --warn: #fbbf24;
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top, #1a1f38 0%, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 40px 20px 16px;
+    text-align: center;
+  }
+  header h1 {
+    margin: 0 0 6px;
+    font-size: 2rem;
+    letter-spacing: -0.02em;
+  }
+  header h1 span { color: var(--accent); }
+  header p { margin: 0; color: var(--muted); }
+
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+  }
+
+  form {
+    display: flex;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    padding: 12px;
+    border-radius: 12px;
+  }
+  form input[type="url"] {
+    flex: 1;
+    background: #0e1122;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-size: 1rem;
+  }
+  form input[type="url"]:focus { outline: 2px solid var(--accent); }
+  form button {
+    background: var(--accent);
+    color: #0b0d18;
+    border: none;
+    border-radius: 8px;
+    padding: 0 22px;
+    font-weight: 600;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+  form button:hover { opacity: 0.9; }
+  form button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  #status {
+    margin-top: 14px;
+    font-size: 0.9rem;
+    color: var(--muted);
+    min-height: 1.2em;
+  }
+  #status.error { color: var(--danger); }
+
+  #result { margin-top: 24px; display: none; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 1rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+  }
+  .metric {
+    background: #0e1122;
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .metric .label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .metric .value { font-size: 1.4rem; font-weight: 600; margin-top: 4px; word-break: break-word; }
+  .metric .value.ok { color: var(--accent-2); }
+  .metric .value.warn { color: var(--warn); }
+  .metric .value.danger { color: var(--danger); }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-left: 8px;
+  }
+  .badge.cached { background: rgba(108, 140, 255, 0.15); color: var(--accent); }
+
+  .headers-list { display: flex; flex-direction: column; gap: 8px; }
+  .header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #0e1122;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.9rem;
+  }
+  .header-row .name { color: var(--muted); }
+  .pill { padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+  .pill.present { background: rgba(52, 211, 153, 0.15); color: var(--accent-2); }
+  .pill.missing { background: rgba(248, 113, 113, 0.15); color: var(--danger); }
+
+  .meta-text { color: var(--text); font-size: 0.92rem; line-height: 1.5; }
+  .meta-text .muted { color: var(--muted); font-style: italic; }
+
+  footer {
+    text-align: center;
+    padding: 20px;
+    color: var(--muted);
+    font-size: 0.85rem;
+    border-top: 1px solid var(--panel-border);
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Page <span>Pulse</span></h1>
+    <p>Instant performance, SEO &amp; security snapshots for any public URL.</p>
+  </header>
+
+  <main>
+    <form id="audit-form">
+      <input type="url" id="url-input" placeholder="https://example.com" required autofocus />
+      <button type="submit" id="submit-btn">Audit</button>
+    </form>
+    <div id="status"></div>
+
+    <div id="result">
+      <div class="card">
+        <h2>Overview <span id="cached-badge"></span></h2>
+        <div class="metric-grid">
+          <div class="metric">
+            <div class="label">Status Code</div>
+            <div class="value" id="m-status">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Response Time</div>
+            <div class="value" id="m-time">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">H1 Count</div>
+            <div class="value" id="m-h1">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Images Missing Alt</div>
+            <div class="value" id="m-alt">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Word Count</div>
+            <div class="value" id="m-words">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Page Metadata</h2>
+        <p class="meta-text"><strong>Title:</strong> <span id="m-title">—</span></p>
+        <p class="meta-text"><strong>Meta Description:</strong> <span id="m-desc">—</span></p>
+      </div>
+
+      <div class="card">
+        <h2>Security Headers</h2>
+        <div class="headers-list">
+          <div class="header-row">
+            <span class="name">Strict-Transport-Security (HSTS)</span>
+            <span class="pill" id="h-hsts">—</span>
+          </div>
+          <div class="header-row">
+            <span class="name">X-Frame-Options</span>
+            <span class="pill" id="h-xfo">—</span>
+          </div>
+          <div class="header-row">
+            <span class="name">Content-Security-Policy</span>
+            <span class="pill" id="h-csp">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    Built for Digital Heroes Training Task —
+    <a href="https://digitalheroesco.com" target="_blank" rel="noopener noreferrer">Digital Heroes</a>
+  </footer>
+
+  <script>
+    const form = document.getElementById('audit-form');
+    const urlInput = document.getElementById('url-input');
+    const submitBtn = document.getElementById('submit-btn');
+    const statusEl = document.getElementById('status');
+    const resultEl = document.getElementById('result');
+    const cachedBadge = document.getElementById('cached-badge');
+
+    function setPill(el, present, value) {
+      el.textContent = present ? 'Present' : 'Missing';
+      el.className = 'pill ' + (present ? 'present' : 'missing');
+      if (present && value) el.title = value;
+    }
+
+    function scoreClass(value, warnAt, dangerAt, higherIsWorse = true) {
+      if (higherIsWorse) {
+        if (value >= dangerAt) return 'danger';
+        if (value >= warnAt) return 'warn';
+        return 'ok';
+      }
+      if (value <= dangerAt) return 'danger';
+      if (value <= warnAt) return 'warn';
+      return 'ok';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = urlInput.value.trim();
+      if (!url) return;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Auditing…';
+      statusEl.textContent = 'Running audit…';
+      statusEl.classList.remove('error');
+      resultEl.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/audit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url }),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || `Request failed with status ${res.status}`);
+        }
+
+        renderResult(data);
+        statusEl.textContent = `Audit complete for ${data.url}`;
+      } catch (err) {
+        statusEl.textContent = err.message || 'Something went wrong.';
+        statusEl.classList.add('error');
+        resultEl.style.display = 'none';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Audit';
+      }
+    });
+
+    function renderResult(data) {
+      cachedBadge.innerHTML = data.cached ? '<span class="badge cached">CACHED</span>' : '';
+
+      const statusEl = document.getElementById('m-status');
+      statusEl.textContent = data.statusCode ?? '—';
+      statusEl.className = 'value ' + scoreClass(data.statusCode >= 400 ? 1 : 0, 1, 1);
+
+      const timeEl = document.getElementById('m-time');
+      timeEl.textContent = `${data.responseTimeMs ?? '—'} ms`;
+      timeEl.className = 'value ' + scoreClass(data.responseTimeMs ?? 0, 1000, 3000);
+
+      document.getElementById('m-h1').textContent = data.h1Count ?? '—';
+      document.getElementById('m-h1').className =
+        'value ' + (data.h1Count === 1 ? 'ok' : 'warn');
+
+      const altEl = document.getElementById('m-alt');
+      altEl.textContent = data.imagesMissingAlt ?? '—';
+      altEl.className = 'value ' + scoreClass(data.imagesMissingAlt ?? 0, 1, 5);
+
+      document.getElementById('m-words').textContent = data.wordCount ?? '—';
+      document.getElementById('m-words').className = 'value';
+
+      document.getElementById('m-title').textContent = data.title || '(none found)';
+      document.getElementById('m-title').className = data.title ? '' : 'muted';
+
+      document.getElementById('m-desc').textContent = data.metaDescription || '(none found)';
+      document.getElementById('m-desc').className = data.metaDescription ? '' : 'muted';
+
+      const headers = data.securityHeaders || {};
+      setPill(document.getElementById('h-hsts'), !!headers.hsts, headers.hsts);
+      setPill(document.getElementById('h-xfo'), !!headers.xFrameOptions, headers.xFrameOptions);
+      setPill(document.getElementById('h-csp'), !!headers.contentSecurityPolicy, headers.contentSecurityPolicy);
+
+      resultEl.style.display = 'block';
+    }
+  </script>
+</body>
+</html>
